@@ -1,0 +1,32 @@
+name: Update Pinpoint schedule feed
+
+on:
+  schedule:
+    # Tue / Thu / Sat 02:00 JST (= Mon / Wed / Fri 17:00 UTC)
+    - cron: "0 17 * * 1,3,5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate feed
+        env:
+          FEED_OUT: pinpoint-schedule.xml
+          NO_STATE: "1"
+        run: python3 scripts/pinpoint-schedule/generate_feed.py
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pinpoint-schedule.xml
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "Update Pinpoint schedule feed"
+            git push
+          fi
